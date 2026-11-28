@@ -1,0 +1,33 @@
+name: Import published Khep v2 web files
+on:
+  push:
+    paths: ['.github/workflows/import-khep-web.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Recover and verify web assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          for asset in index.html app.js ledger.js style.css map.svg privacy.html; do
+            test ! -e "dist/$asset"
+            curl --fail --silent --show-error --location --retry 3 "https://khep-rider-desk.bushymacaron5.chatgpt.site/$asset" --output "dist/$asset"
+          done
+          grep -q 'Trip planner' dist/index.html
+          grep -q 'function rankings' dist/ledger.js
+          grep -q '<svg' dist/map.svg
+          grep -q 'Privacy &amp; data' dist/privacy.html
+          grep -q '.routeinputs' dist/style.css
+          node --check dist/app.js
+          node --check dist/ledger.js
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- dist/
+          git commit -m 'Import published Khep v2 rider dashboard'
+          git push
