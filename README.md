@@ -1,6 +1,8 @@
 # Khep
 
-[Open Khep](https://khep-rider-desk.bushymacaron5.chatgpt.site)
+A project by [Ahsan Mahbub](https://github.com/ahsanmahbub).
+
+[Open Khep](https://ahsanmahbub.github.io/khep/)
 
 Khep is a rider ledger for Bangladesh. Plan a route, record actual fares and expenses, and compare the earnings after fuel per working hour on repeated routes across Uber, Pathao and direct rides.
 
