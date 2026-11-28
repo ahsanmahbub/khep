@@ -1,0 +1,29 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'bd.khep.rider'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'bd.khep.rider'
+        minSdk 26
+        targetSdk 36
+        versionCode (System.getenv('KHEP_VERSION_CODE') ?: '1').toInteger()
+        versionName '2.0'
+    }
+    sourceSets.main.assets.srcDirs = ['../../dist']
+    signingConfigs {
+        if (System.getenv('KHEP_KEY_FILE')) {
+            upload {
+                storeFile file(System.getenv('KHEP_KEY_FILE'))
+                storePassword System.getenv('KHEP_STORE_PASSWORD')
+                keyAlias System.getenv('KHEP_KEY_ALIAS')
+                keyPassword System.getenv('KHEP_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (signingConfigs.findByName('upload')) signingConfig signingConfigs.upload
+        }
+    }
+}
+dependencies { implementation 'androidx.webkit:webkit:1.12.1' }

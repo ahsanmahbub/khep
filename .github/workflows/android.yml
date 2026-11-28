@@ -1,0 +1,50 @@
+name: Build Khep Android
+on:
+  workflow_dispatch:
+    inputs:
+      signed:
+        type: boolean
+        description: Build signed Google Play bundle
+        default: false
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    env:
+      KHEP_VERSION_CODE: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test tests/*.test.cjs
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - if: ${{ !inputs.signed }}
+        run: gradle -p android assembleDebug
+      - if: ${{ inputs.signed }}
+        env:
+          UPLOAD_KEY: ${{ secrets.KHEP_KEY_BASE64 }}
+          KHEP_STORE_PASSWORD: ${{ secrets.KHEP_STORE_PASSWORD }}
+          KHEP_KEY_ALIAS: ${{ secrets.KHEP_KEY_ALIAS }}
+          KHEP_KEY_PASSWORD: ${{ secrets.KHEP_KEY_PASSWORD }}
+        run: |
+          set -eu
+          : "${UPLOAD_KEY:?Missing signing key}" "${KHEP_STORE_PASSWORD:?}" "${KHEP_KEY_ALIAS:?}" "${KHEP_KEY_PASSWORD:?}"
+          export KHEP_KEY_FILE="$RUNNER_TEMP/khep-upload.jks"
+          trap 'rm -f "$KHEP_KEY_FILE"' EXIT
+          printf %s "$UPLOAD_KEY" | base64 -d > "$KHEP_KEY_FILE"
+          gradle -p android bundleRelease
+          jarsigner -verify android/app/build/outputs/bundle/release/app-release.aab
+      - uses: actions/upload-artifact@v4
+        with:
+          name: khep-android
+          path: |
+            android/app/build/outputs/apk/debug/*.apk
+            android/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
